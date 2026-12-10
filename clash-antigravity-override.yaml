@@ -1,0 +1,66 @@
+# =====================================================================
+# Antigravity / Gemini 专用扩展配置（Clash Party / mihomo-party Override）
+#
+# 用途：解决 Antigravity 使用 Google 自家模型时的地区限制问题
+#   - 400 FAILED_PRECONDITION: User location is not supported for the API use.
+#   - 403: Your location is not eligible for this service at this time. Detected location: CN.
+#
+# 原理：Google 对“机房/数据中心 IP”会按不支持地区封禁；本配置将
+#       Antigravity / Google AI 全量域名锁定到“住宅/原生 IP 优先”的专属组。
+#
+# 使用方法：
+#   1. 打开 Clash Party → 扩展配置（Override）→ 新建/编辑全局扩展配置
+#   2. 粘贴本文件内容，把 <...> 占位节点名替换为你订阅里真实存在的节点名
+#   3. 保存后点击「应用」，并在「代理」页把该组选为住宅节点
+#   4. 退出 Antigravity 账号并重新登录（全程走该组出口）
+#
+# 注意：节点名必须与订阅中的名称完全一致，否则配置可能加载失败。
+# =====================================================================
+
+# ---------------------------------------------------------------------
+# 1. TCP Keep-Alive 保活：防止长思考 / 大输出 SSE 长连接被中间链路空闲掐断
+# ---------------------------------------------------------------------
+disable-keep-alive: false
+keep-alive-idle: 15
+keep-alive-interval: 15
+
+# ---------------------------------------------------------------------
+# 2. Antigravity / Gemini 专属出口组
+#    列表按优先级排列，第一个为默认选中节点。
+#    推荐顺序：台湾 Hinet 住宅 → 日本原生住宅 → 其他地区住宅 → 美国机房（仅兜底）
+# ---------------------------------------------------------------------
++proxy-groups:
+  - name: "🚀 Antigravity 专用"
+    type: select
+    proxies:
+      # === 台湾 Hinet 住宅（首选：支持地区 + 真实住宅 IP）===
+      - "<台湾 Hinet 住宅节点，例如：TW - 台湾 04>"
+      - "<台湾 Hinet 住宅节点，例如：TW - 台湾01>"
+      - "<台湾 Hinet 住宅节点，例如：TW - 台北hinet - 05>"
+      # === 其他支持的住宅/原生节点 ===
+      - "<日本原生节点>"
+      - "<日本节点>"
+      - "<新加坡节点>"
+      # === 兜底（机房 IP，容易触发 Google IP 风控）===
+      - "<美国节点>"
+
+# ---------------------------------------------------------------------
+# 3. 高优先级规则：Antigravity / Google AI 全量域名锁定到专属组
+#    （+rules 为前置插入，优先级高于订阅自带规则）
+# ---------------------------------------------------------------------
++rules:
+  # Antigravity 核心推理、代码辅助、实时通道与自动更新
+  - DOMAIN,daily-cloudcode-pa.googleapis.com,🚀 Antigravity 专用
+  - DOMAIN,cloudcode-pa.googleapis.com,🚀 Antigravity 专用
+  - DOMAIN,aicode.googleapis.com,🚀 Antigravity 专用
+  - DOMAIN,jetski-webchannel.googleapis.com,🚀 Antigravity 专用
+  - DOMAIN,generativelanguage.googleapis.com,🚀 Antigravity 专用
+  - DOMAIN,aiplatform.googleapis.com,🚀 Antigravity 专用
+  - DOMAIN-SUFFIX,antigravity.google,🚀 Antigravity 专用
+  - DOMAIN-KEYWORD,antigravity,🚀 Antigravity 专用
+  - DOMAIN-KEYWORD,cloudcode,🚀 Antigravity 专用
+
+  # Google 账号鉴权与基础 API（保持与推理同出口地区，避免鉴权异常）
+  - DOMAIN,oauth2.googleapis.com,🚀 Antigravity 专用
+  - DOMAIN,accounts.google.com,🚀 Antigravity 专用
+  - DOMAIN-SUFFIX,googleapis.com,🚀 Antigravity 专用
